@@ -1,6 +1,6 @@
 {
   "name": "fupantai-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "复盘台 Windows 桌面版：择时、择股、大势、资讯，支持 GitHub Releases 更新提醒。",
   "author": "Tudor1713",

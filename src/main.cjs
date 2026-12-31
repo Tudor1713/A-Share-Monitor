@@ -51,12 +51,13 @@ function setupMenu(){Menu.setApplicationMenu(Menu.buildFromTemplate([
   {label:'帮助',submenu:[{label:'关于复盘台',click:()=>dialog.showMessageBox(win,{type:'info',title:'关于复盘台',message:`复盘台 ${app.getVersion()}`,detail:'择时 · 择股 · 大势 · 资讯\n开源协议：MIT\n更新来源：'+repo+'\n启动后与运行期间检查新版，软件关闭时不接收通知。'})},{label:'反馈问题',click:()=>shell.openExternal(`https://github.com/${repo}/issues`)}]}
 ]));}
 async function createWindow(){
-  win=new BrowserWindow({width:1440,height:950,minWidth:1040,minHeight:680,backgroundColor:'#f4f6f8',title:'复盘台',icon:path.join(__dirname,'../assets/icon.png'),show:false,webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}});
+  win=new BrowserWindow({width:1440,height:950,minWidth:1040,minHeight:680,backgroundColor:'#f4f6f8',title:'复盘台',icon:path.join(__dirname,'../assets/icon.png'),show:false,webPreferences:{backgroundThrottling:!SMOKE,preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}});
   win.webContents.setWindowOpenHandler(({url})=>{try{const u=new URL(url);if(u.protocol==='https:'&&!u.username&&!u.password)shell.openExternal(u.href);}catch{}return {action:'deny'};});
   win.webContents.on('will-navigate',(event,url)=>{if(url.split('#')[0]!==fileUrl)event.preventDefault();});
   win.webContents.on('will-attach-webview',event=>event.preventDefault());
-  win.once('ready-to-show',()=>win.show());
+  if (!SMOKE) win.once('ready-to-show',()=>win.show());
   win.on('closed',()=>{win=null;});
+  if (SMOKE) session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (_request, done) => done({ cancel: true }));
   await win.loadFile(html);
 }
 if(!app.requestSingleInstanceLock()){app.quit();}else{
@@ -66,7 +67,7 @@ app.whenReady().then(async()=>{
   const currentVersion=SMOKE&&process.env.FUPANTAI_TEST_VERSION||app.getVersion();
   updater=new UpdateService({currentVersion,repo,settings,getRelease,persist:saveSettings,intervalHours:source.checkIntervalHours});
   updater.on('state',sendState);
-  updater.on('notify',latest=>{if(Notification.isSupported()){const n=new Notification({title:'复盘台有新版本',body:`${latest.version} 已发布，点击查看更新说明。`,icon:path.join(__dirname,'../assets/icon.png')});n.on('click',showUpdates);n.show();}});
+  updater.on('notify',latest=>{if(!SMOKE&&Notification.isSupported()){const n=new Notification({title:'复盘台有新版本',body:`${latest.version} 已发布，点击查看更新说明。`,icon:path.join(__dirname,'../assets/icon.png')});n.on('click',showUpdates);n.show();}});
   session.defaultSession.setPermissionRequestHandler((_wc,permission,callback)=>callback(permission==='clipboard-sanitized-write'));
   session.defaultSession.setPermissionCheckHandler((_wc,permission)=>permission==='clipboard-sanitized-write');
   setupIpc();setupMenu();await createWindow();
